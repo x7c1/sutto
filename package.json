@@ -43,7 +43,7 @@
   },
   "homepage": "https://github.com/x7c1/sutto#readme",
   "devDependencies": {
-    "@biomejs/biome": "^2.6.9",
+    "@biomejs/biome": "^2.6.10",
     "@girs/adw-1": "4.9.0",
     "@girs/clutter-18": "4.9.0",
     "@girs/gdk-4.0": "4.9.0",
