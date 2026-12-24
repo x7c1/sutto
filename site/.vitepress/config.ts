@@ -8,8 +8,14 @@ export default defineConfig({
 
   vite: {
     build: {
-      // esbuild 0.28 cannot lower destructuring to Vite 5's default target
+      // esbuild 0.28 cannot lower destructuring to Vite's default target
       target: 'esnext',
+    },
+    optimizeDeps: {
+      esbuildOptions: {
+        // The same limit applies when the dev server pre-bundles dependencies
+        target: 'esnext',
+      },
     },
     define: {
       __STORE_URL__: JSON.stringify(requireEnv('STORE_URL')),
