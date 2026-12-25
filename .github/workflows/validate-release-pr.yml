@@ -5,12 +5,12 @@ name: Validate Release PR
 
 on:
   pull_request:
-    types: [opened, edited, synchronize, reopened]
+    types: [opened, edited, synchronize, reopened, ready_for_review]
 
 jobs:
   validate:
     permissions:
       contents: read
-    uses: x7c1/colophon/.github/workflows/validate-release-pr.yml@32c12d334eab2aad2e21df7008df099e4bf2c665 # v0.2.0
+    uses: x7c1/colophon/.github/workflows/validate-release-pr.yml@81873e669905f6c336a90b9de65b3ac8863a493d # v0.5.0
     with:
       version-scheme: semver
