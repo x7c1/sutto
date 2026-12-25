@@ -35,7 +35,7 @@ jobs:
 
   # Aggregates every job's result. This is the required check in the default branch's ruleset.
   # When adding a job, add it to needs as well.
-  all-green:
+  ci-green:
     if: always()
     needs: [check]
     runs-on: ubuntu-latest
