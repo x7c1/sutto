@@ -16,7 +16,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: x7c1/colophon/.github/workflows/release-pr.yml@32c12d334eab2aad2e21df7008df099e4bf2c665 # v0.2.0
+    uses: x7c1/colophon/.github/workflows/release-pr.yml@a4d0af8d30a36d9978d393e28b540bdb3c641c6f # v0.3.0
     with:
       version-scheme: semver
       version-writer: gnome-extension
