@@ -199,8 +199,7 @@ function createMockApiClient(
         deactivatedDevice: null,
       }),
     validate: async () =>
-      overrides?.validateResult ??
-      ValidationResult.succeeded({ validUntil: TEST_VALID_UNTIL, subscriptionStatus: 'active' }),
+      overrides?.validateResult ?? ValidationResult.succeeded({ validUntil: TEST_VALID_UNTIL }),
     probe: async () => ValidationResult.rejected('INVALID_LICENSE_KEY'),
   };
 }
@@ -297,7 +296,6 @@ describe('LicenseOperations', () => {
       const apiClient = createMockApiClient({
         validateResult: ValidationResult.succeeded({
           validUntil: newValidUntil,
-          subscriptionStatus: 'active',
         }),
       });
       const ops = createOperations({ repository, apiClient });
@@ -421,7 +419,6 @@ describe('LicenseOperations', () => {
           'a success',
           ValidationResult.succeeded({
             validUntil: TEST_VALID_UNTIL,
-            subscriptionStatus: 'active',
           }),
           'answered',
         ],
@@ -1071,7 +1068,6 @@ describe('LicenseOperations', () => {
       const apiClient = createMockApiClient({
         validateResult: ValidationResult.succeeded({
           validUntil: newValidUntil,
-          subscriptionStatus: 'active',
         }),
       });
       const ops = createOperations({ repository, apiClient });

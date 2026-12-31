@@ -36,7 +36,6 @@ export interface LicenseApiClient {
 
 export interface ValidationSuccess {
   validUntil: Date;
-  subscriptionStatus: string;
 }
 
 /** The outcome of a validation request to the license server. */
