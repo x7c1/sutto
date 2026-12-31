@@ -8,7 +8,6 @@ import {
 
 const VALID_VALIDATION_BODY = JSON.stringify({
   valid_until: '2026-12-31T00:00:00Z',
-  subscription_status: 'active',
 });
 
 const VALID_ACTIVATION_BODY = JSON.stringify({
@@ -25,10 +24,19 @@ function classify(statusCode: number, bodyText: string) {
 
 describe('classifyLicenseApiResponse', () => {
   describe('2xx', () => {
-    it('is a success when the body parses into the expected shape', () => {
+    it('is a success for a validation body with only valid_until', () => {
       expect(classify(200, VALID_VALIDATION_BODY)).toEqual({
         kind: 'success',
-        data: { validUntil: new Date('2026-12-31T00:00:00Z'), subscriptionStatus: 'active' },
+        data: { validUntil: new Date('2026-12-31T00:00:00Z') },
+      });
+    });
+
+    it('ignores unknown fields in a validation body', () => {
+      const body = JSON.stringify({ ...JSON.parse(VALID_VALIDATION_BODY), unknown_field: 42 });
+
+      expect(classify(200, body)).toEqual({
+        kind: 'success',
+        data: { validUntil: new Date('2026-12-31T00:00:00Z') },
       });
     });
 
@@ -52,11 +60,8 @@ describe('classifyLicenseApiResponse', () => {
       ['an empty body', ''],
       ['a non-JSON body', '<html>OK</html>'],
       ['a JSON body that is not an object', '"ok"'],
-      ['a body with missing fields', JSON.stringify({ subscription_status: 'active' })],
-      [
-        'a body with an unparsable date',
-        JSON.stringify({ valid_until: 'not a date', subscription_status: 'active' }),
-      ],
+      ['a body without valid_until', JSON.stringify({ unknown_field: 'x' })],
+      ['a body with an unparsable date', JSON.stringify({ valid_until: 'not a date' })],
     ])('is no response for %s', (_label, body) => {
       expect(classify(200, body)).toEqual({ kind: 'no-response' });
     });

@@ -111,17 +111,8 @@ export function parseValidationSuccess(body: unknown): ValidationSuccess | null 
   if (!isObject(body)) {
     return null;
   }
-  const { valid_until: validUntil, subscription_status: subscriptionStatus } = body;
-
-  if (typeof subscriptionStatus !== 'string') {
-    return null;
-  }
-  const validUntilDate = parseDate(validUntil);
-  if (validUntilDate === null) {
-    return null;
-  }
-
-  return { validUntil: validUntilDate, subscriptionStatus };
+  const validUntil = parseDate(body.valid_until);
+  return validUntil === null ? null : { validUntil };
 }
 
 function parseJson(text: string): unknown {
