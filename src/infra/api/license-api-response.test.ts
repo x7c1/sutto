@@ -7,15 +7,15 @@ import {
 } from './license-api-response.js';
 
 const VALID_VALIDATION_BODY = JSON.stringify({
-  valid_until: '2026-12-31T00:00:00Z',
+  validUntil: '2026-12-31T00:00:00Z',
 });
 
 const VALID_ACTIVATION_BODY = JSON.stringify({
-  activation_id: '550e8400-e29b-41d4-a716-446655440000',
-  valid_until: '2026-12-31T00:00:00Z',
-  devices_used: 2,
-  devices_limit: 3,
-  deactivated_device: null,
+  activationId: '550e8400-e29b-41d4-a716-446655440000',
+  validUntil: '2026-12-31T00:00:00Z',
+  devicesUsed: 2,
+  devicesLimit: 3,
+  deactivatedDevice: null,
 });
 
 function classify(statusCode: number, bodyText: string) {
@@ -24,7 +24,7 @@ function classify(statusCode: number, bodyText: string) {
 
 describe('classifyLicenseApiResponse', () => {
   describe('2xx', () => {
-    it('is a success for a validation body with only valid_until', () => {
+    it('is a success for a validation body with only validUntil', () => {
       expect(classify(200, VALID_VALIDATION_BODY)).toEqual({
         kind: 'success',
         data: { validUntil: new Date('2026-12-31T00:00:00Z') },
@@ -60,14 +60,18 @@ describe('classifyLicenseApiResponse', () => {
       ['an empty body', ''],
       ['a non-JSON body', '<html>OK</html>'],
       ['a JSON body that is not an object', '"ok"'],
-      ['a body without valid_until', JSON.stringify({ unknown_field: 'x' })],
-      ['a body with an unparsable date', JSON.stringify({ valid_until: 'not a date' })],
+      ['a body without validUntil', JSON.stringify({ unknown_field: 'x' })],
+      ['a body with an unparsable date', JSON.stringify({ validUntil: 'not a date' })],
+      [
+        'a body with valid_until in snake_case instead of validUntil',
+        JSON.stringify({ valid_until: '2026-12-31T00:00:00Z' }),
+      ],
     ])('is no response for %s', (_label, body) => {
       expect(classify(200, body)).toEqual({ kind: 'no-response' });
     });
 
     it('is no response for an activation body with a malformed activation id', () => {
-      const body = JSON.stringify({ ...JSON.parse(VALID_ACTIVATION_BODY), activation_id: 'x' });
+      const body = JSON.stringify({ ...JSON.parse(VALID_ACTIVATION_BODY), activationId: 'x' });
 
       expect(classifyLicenseApiResponse(200, body, parseActivationSuccess)).toEqual({
         kind: 'no-response',

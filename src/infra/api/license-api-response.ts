@@ -65,13 +65,7 @@ export function parseActivationSuccess(body: unknown): ActivationSuccessData | n
   if (!isObject(body)) {
     return null;
   }
-  const {
-    activation_id: activationId,
-    valid_until: validUntil,
-    devices_used: devicesUsed,
-    devices_limit: devicesLimit,
-    deactivated_device: deactivatedDevice,
-  } = body;
+  const { activationId, validUntil, devicesUsed, devicesLimit, deactivatedDevice } = body;
 
   if (
     typeof activationId !== 'string' ||
@@ -111,7 +105,7 @@ export function parseValidationSuccess(body: unknown): ValidationSuccess | null 
   if (!isObject(body)) {
     return null;
   }
-  const validUntil = parseDate(body.valid_until);
+  const validUntil = parseDate(body.validUntil);
   return validUntil === null ? null : { validUntil };
 }
 
