@@ -10,14 +10,14 @@ export const ACTIVATE_PATH = '/v1/license/activate';
 export const VALIDATE_PATH = '/v1/license/validate';
 
 export interface ActivationRequest {
-  license_key: string;
-  device_id: string;
-  device_label: string;
+  licenseKey: string;
+  deviceId: string;
+  deviceLabel: string;
 }
 
 export interface ValidationRequest {
-  license_key: string;
-  activation_id: string;
+  licenseKey: string;
+  activationId: string;
 }
 
 export function buildActivationRequest(
@@ -26,9 +26,9 @@ export function buildActivationRequest(
   deviceLabel: string
 ): ActivationRequest {
   return {
-    license_key: licenseKey.toString(),
-    device_id: deviceId.toString(),
-    device_label: deviceLabel,
+    licenseKey: licenseKey.toString(),
+    deviceId: deviceId.toString(),
+    deviceLabel: deviceLabel,
   };
 }
 
@@ -37,8 +37,8 @@ export function buildValidationRequest(
   activationId: ActivationId
 ): ValidationRequest {
   return {
-    license_key: licenseKey.toString(),
-    activation_id: activationId.toString(),
+    licenseKey: licenseKey.toString(),
+    activationId: activationId.toString(),
   };
 }
 
@@ -48,5 +48,5 @@ export function buildValidationRequest(
  * reject them, so the body is built from plain strings.
  */
 export function buildProbeRequest(): ValidationRequest {
-  return { license_key: '', activation_id: '' };
+  return { licenseKey: '', activationId: '' };
 }

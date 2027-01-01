@@ -15,9 +15,9 @@ describe('license API requests', () => {
         'Test Device'
       )
     ).toEqual({
-      license_key: 'TEST-LICENSE-KEY-123',
-      device_id: 'test-device-001',
-      device_label: 'Test Device',
+      licenseKey: 'TEST-LICENSE-KEY-123',
+      deviceId: 'test-device-001',
+      deviceLabel: 'Test Device',
     });
   });
 
@@ -28,12 +28,12 @@ describe('license API requests', () => {
         new ActivationId('550e8400-e29b-41d4-a716-446655440000')
       )
     ).toEqual({
-      license_key: 'TEST-LICENSE-KEY-123',
-      activation_id: '550e8400-e29b-41d4-a716-446655440000',
+      licenseKey: 'TEST-LICENSE-KEY-123',
+      activationId: '550e8400-e29b-41d4-a716-446655440000',
     });
   });
 
   it('sends an empty license key and an empty activation id in the probe request', () => {
-    expect(buildProbeRequest()).toEqual({ license_key: '', activation_id: '' });
+    expect(buildProbeRequest()).toEqual({ licenseKey: '', activationId: '' });
   });
 });
