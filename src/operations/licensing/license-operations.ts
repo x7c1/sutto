@@ -24,11 +24,11 @@ declare function log(message: string): void;
 
 /** Message shown when an activation is rejected by the license server. */
 const ACTIVATION_REJECTION_MESSAGES: Record<LicenseRejectionReason, string> = {
-  INVALID_LICENSE_KEY: 'License key not found',
-  INVALID_ACTIVATION: 'Activation is no longer valid',
-  LICENSE_EXPIRED: 'Subscription has expired',
-  LICENSE_CANCELLED: 'Subscription was cancelled',
-  DEVICE_DEACTIVATED: 'This device was deactivated',
+  'invalid-license-key': 'License key not found',
+  'invalid-activation': 'Activation is no longer valid',
+  'license-expired': 'Subscription has expired',
+  'license-cancelled': 'Subscription was cancelled',
+  'device-deactivated': 'This device was deactivated',
 };
 
 /** Message shown when the license server did not answer an activation. */
@@ -404,13 +404,13 @@ export class LicenseOperations {
     log(`[LicenseOperations] Validation rejected: ${reason}`);
 
     switch (reason) {
-      case 'LICENSE_EXPIRED':
-      case 'LICENSE_CANCELLED':
-      case 'DEVICE_DEACTIVATED':
+      case 'license-expired':
+      case 'license-cancelled':
+      case 'device-deactivated':
         this.repository.setStatus('expired');
         break;
-      case 'INVALID_LICENSE_KEY':
-      case 'INVALID_ACTIVATION':
+      case 'invalid-license-key':
+      case 'invalid-activation':
         this.repository.setStatus('invalid');
         break;
     }

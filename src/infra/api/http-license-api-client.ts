@@ -28,6 +28,10 @@ const log = (message: string): void => console.log(message);
 interface HttpResponse {
   /** HTTP status code, or 0 when no HTTP response was received */
   statusCode: number;
+
+  /** Value of the Content-Type header, or null when the response has none */
+  contentType: string | null;
+
   bodyText: string;
 }
 
@@ -84,11 +88,12 @@ export class HttpLicenseApiClient implements LicenseApiClient {
       const response = await this.post(url, body);
       const outcome = classifyLicenseApiResponse(
         response.statusCode,
+        response.contentType,
         response.bodyText,
         parseSuccess
       );
       log(
-        `[HttpLicenseApiClient] ${path}: status ${response.statusCode} classified as ${describeOutcome(outcome)}`
+        `[HttpLicenseApiClient] ${path}: status ${response.statusCode} (Content-Type: ${response.contentType ?? 'none'}) classified as ${describeOutcome(outcome)}`
       );
       return outcome;
     } catch (e) {
@@ -112,7 +117,8 @@ export class HttpLicenseApiClient implements LicenseApiClient {
         try {
           const responseBytes = this.session.send_and_read_finish(result);
           const bodyText = new TextDecoder().decode(responseBytes.get_data() ?? new Uint8Array());
-          resolve({ statusCode: message.get_status(), bodyText });
+          const contentType = message.get_response_headers().get_one('Content-Type');
+          resolve({ statusCode: message.get_status(), contentType, bodyText });
         } catch (e) {
           reject(e);
         }
