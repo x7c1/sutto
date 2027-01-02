@@ -93,6 +93,11 @@ declare namespace Soup {
     static new(method: string, uri: string): Message | null;
     set_request_body_from_bytes(content_type: string, bytes: import('gi://GLib').Bytes): void;
     get_status(): number;
+    get_response_headers(): MessageHeaders;
+  }
+
+  class MessageHeaders {
+    get_one(name: string): string | null;
   }
 }
 

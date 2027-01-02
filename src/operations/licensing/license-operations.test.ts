@@ -200,7 +200,7 @@ function createMockApiClient(
       }),
     validate: async () =>
       overrides?.validateResult ?? ValidationResult.succeeded({ validUntil: TEST_VALID_UNTIL }),
-    probe: async () => ValidationResult.rejected('INVALID_LICENSE_KEY'),
+    probe: async () => ValidationResult.rejected('invalid-license-key'),
   };
 }
 
@@ -414,7 +414,7 @@ describe('LicenseOperations', () => {
       }
 
       it.each([
-        ['a rejection', ValidationResult.rejected('INVALID_LICENSE_KEY'), 'answered'],
+        ['a rejection', ValidationResult.rejected('invalid-license-key'), 'answered'],
         [
           'a success',
           ValidationResult.succeeded({
@@ -1020,11 +1020,11 @@ describe('LicenseOperations', () => {
     });
 
     it.each([
-      ['INVALID_LICENSE_KEY', 'License key not found'],
-      ['INVALID_ACTIVATION', 'Activation is no longer valid'],
-      ['LICENSE_EXPIRED', 'Subscription has expired'],
-      ['LICENSE_CANCELLED', 'Subscription was cancelled'],
-      ['DEVICE_DEACTIVATED', 'This device was deactivated'],
+      ['invalid-license-key', 'License key not found'],
+      ['invalid-activation', 'Activation is no longer valid'],
+      ['license-expired', 'Subscription has expired'],
+      ['license-cancelled', 'Subscription was cancelled'],
+      ['device-deactivated', 'This device was deactivated'],
     ] as const)(
       'keeps a trial and saves no license when rejected with %s',
       async (reason, message) => {
@@ -1082,11 +1082,11 @@ describe('LicenseOperations', () => {
     });
 
     it.each([
-      ['LICENSE_EXPIRED', 'expired'],
-      ['LICENSE_CANCELLED', 'expired'],
-      ['DEVICE_DEACTIVATED', 'expired'],
-      ['INVALID_LICENSE_KEY', 'invalid'],
-      ['INVALID_ACTIVATION', 'invalid'],
+      ['license-expired', 'expired'],
+      ['license-cancelled', 'expired'],
+      ['device-deactivated', 'expired'],
+      ['invalid-license-key', 'invalid'],
+      ['invalid-activation', 'invalid'],
     ] as const)('a rejection with %s sets status to %s', async (reason, expectedStatus) => {
       const repository = createMockRepository({
         status: 'valid',

@@ -2,14 +2,15 @@
  * Classification of license server HTTP responses.
  *
  * Kept free of GJS imports so it can be unit tested without GNOME Shell.
- * HTTP status codes and JSON bodies stay inside this layer; callers only see
- * a LicenseServerOutcome.
+ * HTTP status codes, content types, problem type URIs and JSON bodies stay
+ * inside this layer; callers only see a LicenseServerOutcome.
  */
 
 import {
   ActivationId,
   type ActivationSuccessData,
   isLicenseRejectionReason,
+  type LicenseRejectionReason,
   LicenseServerOutcome,
 } from '../../domain/licensing/index.js';
 import type { ValidationSuccess } from '../../operations/licensing/index.js';
@@ -20,21 +21,28 @@ import type { ValidationSuccess } from '../../operations/licensing/index.js';
  */
 export type SuccessBodyParser<T> = (body: unknown) => T | null;
 
+/** Prefix of the problem type URIs the license server reports rejections as. */
+export const LICENSE_PROBLEM_TYPE_PREFIX = 'https://api.porta.module.codes/problems/licensing/';
+
 /**
  * Classify one HTTP response from the license server.
  *
  * - success: 2xx whose body parses into the expected shape
- * - rejected: 4xx (other than 404 and 410) whose JSON body has a known
- *   reason code in its `type` field
+ * - rejected: 4xx (other than 404 and 410) that is an RFC 9457 problem
+ *   details response (`Content-Type: application/problem+json`) whose `type`
+ *   is a known license problem type URI
  * - no-response: everything else, such as 404/410 from a retired endpoint,
- *   a 4xx without a known reason code, 5xx, or status 0 (transport failure)
+ *   a 4xx from a layer in front of the server (not problem details), a 4xx
+ *   with an unknown problem type, 5xx, or status 0 (transport failure)
  *
  * @param statusCode HTTP status code, or 0 when no HTTP response was received
+ * @param contentType Value of the response's Content-Type header, or null when absent
  * @param bodyText Response body as text
  * @param parseSuccess Parser for the body of a 2xx response
  */
 export function classifyLicenseApiResponse<T>(
   statusCode: number,
+  contentType: string | null,
   bodyText: string,
   parseSuccess: SuccessBodyParser<T>
 ): LicenseServerOutcome<T> {
@@ -50,11 +58,16 @@ export function classifyLicenseApiResponse<T>(
   }
 
   if (statusCode >= 400 && statusCode < 500) {
+    // A 4xx that is not problem details came from a layer in front of the
+    // license server (an API gateway, a proxy), not from the server itself.
+    if (!isProblemJson(contentType)) {
+      return LicenseServerOutcome.noResponse();
+    }
     const body = parseJson(bodyText);
-    const type = isObject(body) ? body.type : undefined;
-    return isLicenseRejectionReason(type)
-      ? LicenseServerOutcome.rejected(type)
-      : LicenseServerOutcome.noResponse();
+    const reason = isObject(body) ? rejectionReasonOf(body.type) : null;
+    return reason === null
+      ? LicenseServerOutcome.noResponse()
+      : LicenseServerOutcome.rejected(reason);
   }
 
   return LicenseServerOutcome.noResponse();
@@ -107,6 +120,27 @@ export function parseValidationSuccess(body: unknown): ValidationSuccess | null 
   }
   const validUntil = parseDate(body.validUntil);
   return validUntil === null ? null : { validUntil };
+}
+
+/** Media type of an RFC 9457 problem details body. */
+const PROBLEM_JSON_MEDIA_TYPE = 'application/problem+json';
+
+/** Whether a Content-Type header value names the problem details media type. */
+function isProblemJson(contentType: string | null): boolean {
+  if (contentType === null) {
+    return false;
+  }
+  const mediaType = contentType.split(';', 1)[0].trim().toLowerCase();
+  return mediaType === PROBLEM_JSON_MEDIA_TYPE;
+}
+
+/** Map a problem type URI to its rejection reason, or null when it is not a known one. */
+function rejectionReasonOf(type: unknown): LicenseRejectionReason | null {
+  if (typeof type !== 'string' || !type.startsWith(LICENSE_PROBLEM_TYPE_PREFIX)) {
+    return null;
+  }
+  const name = type.slice(LICENSE_PROBLEM_TYPE_PREFIX.length);
+  return isLicenseRejectionReason(name) ? name : null;
 }
 
 function parseJson(text: string): unknown {

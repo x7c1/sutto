@@ -167,7 +167,7 @@ function createHandler(
     activate: unexpected('activate'),
     validate: unexpected('validate'),
     // The license server always answers here, so an ended trial stays locked.
-    probe: async () => ValidationResult.rejected('INVALID_LICENSE_KEY'),
+    probe: async () => ValidationResult.rejected('invalid-license-key'),
   };
   const licenseOperations = new LicenseOperations(
     repository,

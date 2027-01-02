@@ -8,7 +8,7 @@ describe('trialProbeResultOf', () => {
   });
 
   it('is answered for a rejection', () => {
-    expect(trialProbeResultOf(LicenseServerOutcome.rejected('INVALID_LICENSE_KEY'))).toBe(
+    expect(trialProbeResultOf(LicenseServerOutcome.rejected('invalid-license-key'))).toBe(
       'answered'
     );
   });

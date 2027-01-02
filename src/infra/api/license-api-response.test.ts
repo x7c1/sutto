@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { LICENSE_REJECTION_REASONS } from '../../domain/licensing/index.js';
 import {
   classifyLicenseApiResponse,
+  LICENSE_PROBLEM_TYPE_PREFIX,
   parseActivationSuccess,
   parseValidationSuccess,
 } from './license-api-response.js';
@@ -18,8 +19,18 @@ const VALID_ACTIVATION_BODY = JSON.stringify({
   deactivatedDevice: null,
 });
 
-function classify(statusCode: number, bodyText: string) {
-  return classifyLicenseApiResponse(statusCode, bodyText, parseValidationSuccess);
+const PROBLEM_JSON = 'application/problem+json';
+
+function classify(statusCode: number, bodyText: string, contentType: string | null = PROBLEM_JSON) {
+  return classifyLicenseApiResponse(statusCode, contentType, bodyText, parseValidationSuccess);
+}
+
+function problem(type: unknown): string {
+  return JSON.stringify({ type, title: 'Rejected', status: 400 });
+}
+
+function problemType(reason: string): string {
+  return `${LICENSE_PROBLEM_TYPE_PREFIX}${reason}`;
 }
 
 describe('classifyLicenseApiResponse', () => {
@@ -43,6 +54,7 @@ describe('classifyLicenseApiResponse', () => {
     it('is a success for an activation body', () => {
       const outcome = classifyLicenseApiResponse(
         200,
+        'application/json',
         VALID_ACTIVATION_BODY,
         parseActivationSuccess
       );
@@ -73,52 +85,113 @@ describe('classifyLicenseApiResponse', () => {
     it('is no response for an activation body with a malformed activation id', () => {
       const body = JSON.stringify({ ...JSON.parse(VALID_ACTIVATION_BODY), activationId: 'x' });
 
-      expect(classifyLicenseApiResponse(200, body, parseActivationSuccess)).toEqual({
+      expect(
+        classifyLicenseApiResponse(200, 'application/json', body, parseActivationSuccess)
+      ).toEqual({
         kind: 'no-response',
       });
     });
   });
 
   describe('4xx', () => {
-    it.each(LICENSE_REJECTION_REASONS)('is rejected with %s', (reason) => {
-      expect(classify(400, JSON.stringify({ type: reason }))).toEqual({
+    it.each([
+      [
+        'https://api.porta.module.codes/problems/licensing/invalid-license-key',
+        'invalid-license-key',
+      ],
+      [
+        'https://api.porta.module.codes/problems/licensing/invalid-activation',
+        'invalid-activation',
+      ],
+      ['https://api.porta.module.codes/problems/licensing/license-expired', 'license-expired'],
+      ['https://api.porta.module.codes/problems/licensing/license-cancelled', 'license-cancelled'],
+      [
+        'https://api.porta.module.codes/problems/licensing/device-deactivated',
+        'device-deactivated',
+      ],
+    ])('is rejected for the problem type %s', (type, reason) => {
+      expect(classify(400, problem(type))).toEqual({ kind: 'rejected', reason });
+    });
+
+    it('is rejected for other 4xx status codes with a known problem type', () => {
+      expect(classify(403, problem(problemType('license-expired')))).toEqual({
         kind: 'rejected',
-        reason,
+        reason: 'license-expired',
       });
     });
 
-    it('is rejected for other 4xx status codes with a known type', () => {
-      expect(classify(403, JSON.stringify({ type: 'LICENSE_EXPIRED' }))).toEqual({
-        kind: 'rejected',
-        reason: 'LICENSE_EXPIRED',
+    it('ignores extension members of a problem details body', () => {
+      const body = JSON.stringify({
+        type: problemType('license-expired'),
+        title: 'License expired',
+        status: 403,
+        detail: 'The subscription ended.',
+        instance: '/v1/license/validate',
+        expiredAt: '2026-12-31T00:00:00Z',
       });
+
+      expect(classify(403, body)).toEqual({ kind: 'rejected', reason: 'license-expired' });
+    });
+
+    it.each([
+      ['with a charset parameter', 'application/problem+json; charset=utf-8'],
+      ['in upper case', 'APPLICATION/PROBLEM+JSON'],
+      ['in mixed case with a parameter', 'Application/Problem+Json;charset=UTF-8'],
+      ['with surrounding whitespace', ' application/problem+json ; charset=utf-8'],
+    ])('accepts a problem details Content-Type %s', (_label, contentType) => {
+      expect(classify(400, problem(problemType('invalid-activation')), contentType)).toEqual({
+        kind: 'rejected',
+        reason: 'invalid-activation',
+      });
+    });
+
+    it.each([
+      ['application/json', 'application/json'],
+      ['text/html', 'text/html'],
+      ['no Content-Type', null],
+      ['a look-alike media type', 'application/problem+jsonx'],
+    ])('is no response for a known problem type under %s', (_label, contentType) => {
+      for (const reason of LICENSE_REJECTION_REASONS) {
+        expect(classify(400, problem(problemType(reason)), contentType)).toEqual({
+          kind: 'no-response',
+        });
+      }
     });
 
     it.each([404, 410])('is no response for %i whatever the body', (status) => {
       expect(classify(status, '')).toEqual({ kind: 'no-response' });
-      expect(classify(status, '<html>Not Found</html>')).toEqual({ kind: 'no-response' });
+      expect(classify(status, '<html>Not Found</html>', 'text/html')).toEqual({
+        kind: 'no-response',
+      });
       for (const reason of LICENSE_REJECTION_REASONS) {
-        expect(classify(status, JSON.stringify({ type: reason }))).toEqual({
-          kind: 'no-response',
-        });
+        expect(classify(status, problem(problemType(reason)))).toEqual({ kind: 'no-response' });
       }
     });
 
     it.each([
       ['no body', ''],
       ['a non-JSON body', '<html><body>Bad Request</body></html>'],
-      ['an unknown type', JSON.stringify({ type: 'SOMETHING_ELSE' })],
-      ['a non-string type', JSON.stringify({ type: 42 })],
-      ['a JSON body without type', JSON.stringify({ message: 'bad request' })],
-      ['a JSON array', JSON.stringify(['INVALID_LICENSE_KEY'])],
-    ])('is no response for 400 with %s', (_label, body) => {
+      ['about:blank', problem('about:blank')],
+      ['an old upper snake_case code', problem('LICENSE_EXPIRED')],
+      ['an upper snake_case code under the prefix', problem(problemType('LICENSE_EXPIRED'))],
+      ['a bare reason name without the prefix', problem('license-expired')],
+      ['an unknown problem type under the prefix', problem(problemType('something-else'))],
+      ['the prefix alone', problem(LICENSE_PROBLEM_TYPE_PREFIX)],
+      [
+        'a problem type of another host',
+        problem('https://example.com/problems/licensing/license-expired'),
+      ],
+      ['a non-string type', problem(42)],
+      ['a JSON body without type', JSON.stringify({ title: 'Bad Request', status: 400 })],
+      ['a JSON array', JSON.stringify([problemType('invalid-license-key')])],
+    ])('is no response for 400 problem details with %s', (_label, body) => {
       expect(classify(400, body)).toEqual({ kind: 'no-response' });
     });
   });
 
   describe('other status codes', () => {
     it.each([500, 502, 503, 504])('is no response for %i', (status) => {
-      expect(classify(status, JSON.stringify({ type: 'LICENSE_EXPIRED' }))).toEqual({
+      expect(classify(status, problem(problemType('license-expired')))).toEqual({
         kind: 'no-response',
       });
     });

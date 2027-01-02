@@ -10,13 +10,16 @@
  * the license server is unavailable.
  */
 
-/** Reason codes the license server gives when it rejects a request. */
+/**
+ * Reasons the license server gives when it rejects a request. Each is named
+ * after the problem type the server reports it as.
+ */
 export const LICENSE_REJECTION_REASONS = [
-  'INVALID_LICENSE_KEY',
-  'INVALID_ACTIVATION',
-  'LICENSE_EXPIRED',
-  'LICENSE_CANCELLED',
-  'DEVICE_DEACTIVATED',
+  'invalid-license-key',
+  'invalid-activation',
+  'license-expired',
+  'license-cancelled',
+  'device-deactivated',
 ] as const;
 
 export type LicenseRejectionReason = (typeof LICENSE_REJECTION_REASONS)[number];

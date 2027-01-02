@@ -9,8 +9,8 @@ There are five statuses:
 - **trial** — The user is within the [Trial Period](../../trial-period/) and has not activated a [License](../)
 - **trial-expired** — The [Trial Period](../../trial-period/) has ended and no [License](../) was activated
 - **valid** — The user has an active [License](../) with a valid subscription
-- **expired** — The license server reports that the [License](../) subscription ended or was cancelled, or that this device's activation was deactivated (`LICENSE_EXPIRED`, `LICENSE_CANCELLED`, `DEVICE_DEACTIVATED`)
-- **invalid** — The license server rejected the [License Key](../license-key/) or the activation (`INVALID_LICENSE_KEY`, `INVALID_ACTIVATION`)
+- **expired** — The license server reports that the [License](../) subscription ended or was cancelled, or that this device's activation was deactivated (problem types `license-expired`, `license-cancelled`, `device-deactivated`)
+- **invalid** — The license server rejected the [License Key](../license-key/) or the activation (problem types `invalid-license-key`, `invalid-activation`)
 
 Only an answer from the license server produces **expired** or **invalid**. A [License](../) whose validation got no answer from the license server keeps its status.
 
