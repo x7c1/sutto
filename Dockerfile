@@ -1,4 +1,4 @@
-FROM rust:1.100.1
+FROM rust:1.101.0
 
 # Install additional tools
 RUN apt-get update && apt-get install -y \
